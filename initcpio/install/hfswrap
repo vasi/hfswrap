@@ -11,15 +11,16 @@ build() {
 
   add_runscript
 
+  # Setup our shutdown script
   add_file "/etc/initcpio/hfswrap_shutdown" "/shutdown" 755
 }
 
 help() {
   cat <<-EOF
 Allow booting from an image on an HFS+ partition.
-Not compatible with the 'shutdown' hook.
+Not compatible with Arch's 'shutdown' hook, which is disabled by default.
 
-Set:
+Set kernel parameters:
 
   root=/run/hfwrap/loop, or some portable way to find the root once the image
   is attached, such as LABEL= or UUID=.

@@ -1,9 +1,18 @@
 #!/usr/bin/ash
+# Systemd initrd shutdown script.
+# See https://systemd.io/INITRD_INTERFACE
 
+# Systemd does some weird things with our stacked filesystems at shutdown:
+# * It doesn't understand that we have stacked filesystems, so tries to unmount/remount them in the wrong order.
+# * Once unmounting the HFS+ wrapper fails, it moves the mountpoint to a random location in /run/shutdown/mounts.
+# This script works around this chaotic result.
+
+# Find the random location in /run/shutdown/mounts where the wrapper mountpoint has been moved.
 echo "hfswrap: Finding wrapper"
 realdev=$(cat /run/hfswrap/realdev)
 target=$(findmnt -uno target $realdev)
 
+# Move the wrapper outside oldroot, so the oldroot can be safely unmounted.
 echo "hfswrap: Moving wrapper"
 mount --move $target /run/hfswrap/fs
 
