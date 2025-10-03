@@ -1,0 +1,45 @@
+#!/usr/bin/ash
+
+run_hook() {
+  local hfswrap_dev
+  hfswrap_dev=$(getarg hfswrap_dev)
+  local hfswrap_path
+  hfswrap_path=$(getarg hfswrap_path)
+  
+  mkdir -p /run/hfswrap
+
+  local hfswrap_realdev
+  hfswrap_realdev=$(resolve_device $hfswrap_dev)
+  echo -n $hfswrap_realdev > /run/hfswrap/realdev
+
+  if ! fsck.hfsplus -q $hfswrap_realdev; then
+    msg ":: hfswrap: HFS+ wrapper $hfswrap_realdev is dirty, fixing"
+    if ! fsck.hfsplus -y $hfswrap_realdev; then
+       echo "ERROR: fsck failed"
+       launch_interactive_shell
+    fi
+  fi
+  
+  msg ":: hfswrap: Mounting HFS+ wrapper partition $hfswrap_dev"
+  mkdir -p /run/hfswrap/fs
+  if ! mount -t hfsplus $hfswrap_dev /run/hfswrap/fs; then
+    echo "ERROR: mount failed"
+    launch_interactive_shell
+  fi
+
+  msg ":: hfswrap: Setting up loop device"
+  local hfswrap_loopdev
+  hfswrap_loopdev=$(losetup -f --show /run/hfswrap/fs/$hfswrap_path) || {
+    echo "ERROR: losetup failed"
+    launch_interactive_shell
+  }
+  ln -sfn $hfswrap_loopdev /run/hfswrap/loop
+
+  msg ":: hfswrap: Root is $hfswrap_loopdev, aliased to /run/hfswrap/loop"
+}
+
+# Prepare for shutdown
+run_cleanuphook() {
+    rm -rf /usr/lib/modules
+    cp -ax /. /run/initramfs
+}

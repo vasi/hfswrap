@@ -1,0 +1,27 @@
+#!/usr/bin/ash
+
+echo "hfswrap: Finding wrapper"
+realdev=$(cat /run/hfswrap/realdev)
+target=$(findmnt -uno target $realdev)
+
+echo "hfswrap: Moving wrapper"
+mount --move $target /run/hfswrap/fs
+
+echo "hfswrap: Unmounting old root"
+umount --recursive /oldroot
+
+echo "hfswrap: Deleting loop"
+losetup -d /run/hfswrap/loop
+
+echo "hfswrap: Unmounting wrapper"
+umount /run/hfswrap/fs
+
+case "$1" in
+    poweroff | shutdown | halt)
+        "$1" -f
+        ;;
+    *)
+        type kexec >/dev/null && kexec -e
+        reboot -f
+        ;;
+esac

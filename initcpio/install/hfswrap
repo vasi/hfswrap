@@ -1,0 +1,32 @@
+#!/usr/bin/ash
+
+build() {
+  add_module loop
+  add_module hfsplus
+
+  add_binary losetup
+  add_binary fsck.hfsplus
+  add_binary cp # For cleanup hook
+  add_binary findmnt # For shutdown
+
+  add_runscript
+
+  add_file "/etc/initcpio/hfswrap_shutdown" "/shutdown" 755
+}
+
+help() {
+  cat <<-EOF
+Allow booting from an image on an HFS+ partition.
+Not compatible with the 'shutdown' hook.
+
+Set:
+
+  root=/run/hfwrap/loop, or some portable way to find the root once the image
+  is attached, such as LABEL= or UUID=.
+
+  hfswrap_dev= a device holding an HFS+ partition, or an idetifier
+  such as LABEL= or UUID=.
+
+  hfswrap_path= the relative path to the image file on the HFS+ partition.
+EOF
+}
